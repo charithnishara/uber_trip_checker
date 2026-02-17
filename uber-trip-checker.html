@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TripCheck – Uber Driver Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #00e5a0;
+    --accent2: #ff4757;
+    --accent3: #ffa502;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --glow: 0 0 20px rgba(0,229,160,0.3);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  .app {
+    position: relative; z-index: 1;
+    max-width: 480px; margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 38px; height: 38px; background: var(--accent);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 20px;
+  }
+  .logo-text { font-size: 19px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .settings-btn {
+    width: 38px; height: 38px;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; transition: border-color 0.2s;
+  }
+  .settings-btn:hover { border-color: var(--accent); }
+
+  /* Settings */
+  .settings-panel {
+    display: none; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; margin-bottom: 16px;
+    animation: slideDown 0.2s ease;
+  }
+  .settings-panel.open { display: block; }
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .settings-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--accent); margin-bottom: 14px;
+  }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .setting-item { display: flex; flex-direction: column; gap: 5px; }
+  .setting-item.full { grid-column: 1 / -1; }
+  .setting-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .setting-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; width: 100%; outline: none; transition: border-color 0.2s;
+  }
+  .setting-input:focus { border-color: var(--accent); }
+  .setting-hint { font-size: 10px; color: var(--muted); }
+
+  /* Zone Guide */
+  .zone-guide {
+    background: linear-gradient(135deg, rgba(83,82,237,0.10), rgba(83,82,237,0.05));
+    border: 1px solid rgba(83,82,237,0.25);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 16px;
+  }
+  .zone-guide-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: #8b8af5; margin-bottom: 10px;
+  }
+  .zone-rows { display: flex; flex-direction: column; gap: 7px; }
+  .zone-row { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.5; }
+  .zone-badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 20px; white-space: nowrap; min-width: 68px;
+    text-align: center; letter-spacing: 0.3px; margin-top: 1px;
+  }
+  .zone-badge.green { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.25); }
+  .zone-badge.amber { background: rgba(255,165,2,0.12); color: var(--accent3); border: 1px solid rgba(255,165,2,0.25); }
+  .zone-badge.red   { background: rgba(255,71,87,0.12); color: var(--accent2); border: 1px solid rgba(255,71,87,0.25); }
+  .zone-desc { color: var(--muted); }
+
+  /* Voice */
+  .voice-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 22px; margin-bottom: 14px; text-align: center;
+  }
+  .voice-instruction { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+  .voice-instruction strong { color: var(--text); }
+  .voice-example {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--accent);
+    margin-bottom: 18px; text-align: left; line-height: 1.9;
+  }
+  .no-speech-warning {
+    background: rgba(255,165,2,0.10); border: 1px solid rgba(255,165,2,0.4);
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 13px; color: var(--accent3); margin-bottom: 14px;
+    display: none; line-height: 1.6;
+  }
+  .no-speech-warning strong { color: #ffd080; }
+  .mic-btn {
+    width: 80px; height: 80px; border-radius: 50%;
+    border: 2px solid var(--accent); background: transparent;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px; font-size: 32px; transition: all 0.2s; outline: none;
+  }
+  .mic-btn:hover { background: rgba(0,229,160,0.1); box-shadow: var(--glow); }
+  .mic-btn.listening { background: rgba(0,229,160,0.15); animation: pulse 1.5s infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(0,229,160,0.4); }
+    70%  { box-shadow: 0 0 0 20px rgba(0,229,160,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,229,160,0); }
+  }
+  .mic-status { font-size: 12px; color: var(--muted); font-weight: 600; min-height: 18px; }
+  .mic-status.active { color: var(--accent); }
+  .transcript-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-top: 12px;
+    font-size: 13px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 44px; text-align: left; line-height: 1.5; display: none;
+  }
+  .transcript-box.visible { display: block; }
+
+  /* Divider */
+  .or-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+  .or-divider::before, .or-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .or-divider span { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Form */
+  .manual-form {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px; margin-bottom: 14px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 12px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; width: 100%; outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--muted); }
+
+  /* Return toggle */
+  .return-toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px;
+    margin-bottom: 12px; cursor: pointer; user-select: none;
+  }
+  .return-toggle-label { font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
+  .return-toggle-sub { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .toggle-switch {
+    width: 40px; height: 22px; background: var(--border);
+    border-radius: 11px; position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle-switch::after {
+    content: ''; position: absolute;
+    width: 16px; height: 16px; background: white;
+    border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s;
+  }
+  .toggle-switch.on { background: var(--accent2); }
+  .toggle-switch.on::after { left: 21px; }
+
+  .check-btn {
+    width: 100%; padding: 16px; border-radius: 12px; border: none;
+    background: var(--accent); color: #000;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800;
+    cursor: pointer; letter-spacing: 0.3px; transition: all 0.2s;
+  }
+  .check-btn:hover { background: #00ffb3; box-shadow: var(--glow); }
+  .check-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Feedback */
+  .error-msg {
+    background: rgba(255,71,87,0.1); border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 13px; color: var(--accent2); margin-bottom: 14px; display: none;
+  }
+  .error-msg.visible { display: block; }
+  .loading { display: none; text-align: center; padding: 28px; color: var(--muted); font-size: 13px; }
+  .loading.visible { display: block; }
+  .spinner {
+    width: 32px; height: 32px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    margin: 0 auto 12px; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result */
+  .result-card {
+    border-radius: 20px; padding: 22px; margin-bottom: 14px;
+    display: none; animation: slideUp 0.3s ease; border: 2px solid transparent;
+  }
+  .result-card.visible { display: block; }
+  @keyframes slideUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .result-card.worth-it { background: rgba(0,229,160,0.06); border-color: var(--accent); }
+  .result-card.marginal  { background: rgba(255,165,2,0.06);  border-color: var(--accent3); }
+  .result-card.skip-it   { background: rgba(255,71,87,0.06);  border-color: var(--accent2); }
+
+  .verdict { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .verdict-icon { font-size: 44px; line-height: 1; }
+  .verdict-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .worth-it .verdict-title { color: var(--accent); }
+  .marginal  .verdict-title { color: var(--accent3); }
+  .skip-it   .verdict-title { color: var(--accent2); }
+  .verdict-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  .return-risk-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px;
+    margin-bottom: 14px; letter-spacing: 0.3px; line-height: 1.5;
+  }
+  .return-risk-pill.low    { background: rgba(0,229,160,0.10); color: var(--accent); border: 1px solid rgba(0,229,160,0.25); }
+  .return-risk-pill.medium { background: rgba(255,165,2,0.10); color: var(--accent3); border: 1px solid rgba(255,165,2,0.25); }
+  .return-risk-pill.high   { background: rgba(255,71,87,0.10); color: var(--accent2); border: 1px solid rgba(255,71,87,0.25); }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 4px; }
+  .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500; }
+  .stat-value.positive { color: var(--accent); }
+  .stat-value.negative { color: var(--accent2); }
+  .stat-value.warning  { color: var(--accent3); }
+
+  .breakdown { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .breakdown-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 10px; }
+  .breakdown-section-label {
+    font-size: 10px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.8px; font-weight: 700; margin: 8px 0 4px;
+    padding-bottom: 3px; border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .breakdown-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; font-size: 13px;
+  }
+  .breakdown-row .label { color: var(--muted); }
+  .breakdown-row .amount { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .breakdown-row .amount.cost   { color: var(--accent2); }
+  .breakdown-row .amount.ret    { color: #ff8a80; }
+  .breakdown-row .amount.earn   { color: var(--accent); }
+  .breakdown-divider { height: 1px; background: var(--border); margin: 8px 0; }
+  .breakdown-total {
+    display: flex; justify-content: space-between;
+    padding-top: 10px; font-weight: 700; font-size: 15px;
+  }
+  .breakdown-total .amount { font-family: 'JetBrains Mono', monospace; }
+  .breakdown-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  .footer-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🚗</div>
+      <div>
+        <div class="logo-text">Trip<span>Check</span></div>
+        <div class="logo-sub">UK Delivery Driver</div>
+      </div>
+    </div>
+    <button class="settings-btn" id="settingsToggle">⚙️</button>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-title">⚙ Your Vehicle & Cost Settings</div>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <div class="setting-label">Fuel Cost (p/mile)</div>
+        <input class="setting-input" id="fuelPrice" type="number" value="10" step="1">
+        <div class="setting-hint">Your fuel cost per mile in pence</div>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-label">Insurance (£/hr)</div>
+        <input class="setting-input" id="insuranceCost" type="number" value="1.00" step="0.10">
+        <div class="setting-hint">Hire & reward per hour</div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-label">Wear & Tear (p/mi)</div>
+        <input class="setting-input" id="wearTear" type="number" value="12" step="1">
+        <div class="setting-hint">Vehicle running cost/mi</div>
+      </div>
+      <div class="setting-item full">
+        <div class="setting-label">Min. Acceptable Net Profit (£)</div>
+        <input class="setting-input" id="minProfit" type="number" value="3.00" step="0.50">
+        <div class="setting-hint">Below this = Skip It verdict</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone Guide -->
+  <div class="zone-guide">
+    <div class="zone-guide-title">🗺 Return Trip Zone Risk Guide</div>
+    <div class="zone-rows">
+      <div class="zone-row">
+        <span class="zone-badge green">LOW RISK</span>
+        <span class="zone-desc">Yeovil town (BA20, BA21) — return trip likely</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-badge amber">MEDIUM</span>
+        <span class="zone-desc">~5-6mi out: BA22, Martock (TA12), Sherborne (DT9) — return possible, include cost to be safe</span>
+      </div>
+      <div class="zone-row">
+        <span class="zone-badge red">HIGH RISK</span>
+        <span class="zone-desc">All other TA & DT codes — rural Somerset/Dorset, expect full empty return</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice -->
+  <div class="voice-section">
+    <div class="voice-instruction">
+      Tap the mic and say the trip details.<br>
+      <strong>Say payout amount clearly!</strong>
+    </div>
+    <div class="voice-example">
+      🎙 "Pickup McDonald's Brixton,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;drop SW1A 1AA,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;payout six fifty"
+    </div>
+    <div class="no-speech-warning" id="noSpeechWarning">
+      ⚠️ Voice not supported here. Use Chrome (Android) or Safari (iOS), or use manual input.
+    </div>
+    <button class="mic-btn" id="micBtn">🎙</button>
+    <div class="mic-status" id="micStatus">Tap to speak</div>
+    <div class="transcript-box" id="transcriptBox"></div>
+  </div>
+
+  <div class="or-divider"><span>or type manually</span></div>
+
+  <div class="manual-form">
+    <div class="form-row">
+      <div class="form-field full">
+        <div class="form-label">📍 Pickup Location</div>
+        <input class="form-input" id="pickup" placeholder="e.g. McDonald's Brixton" type="text">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <div class="form-label">🏁 Drop Postcode</div>
+        <input class="form-input" id="dropPostcode" placeholder="e.g. SW1A 1AA" type="text">
+      </div>
+      <div class="form-field">
+        <div class="form-label">💷 Payout (£)</div>
+        <input class="form-input" id="payout" placeholder="e.g. 6.50" type="number" step="0.10">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field">
+        <div class="form-label">📏 Distance (mi)</div>
+        <input class="form-input" id="distance" placeholder="Optional" type="number" step="0.1">
+      </div>
+      <div class="form-field">
+        <div class="form-label">⏱ Time (min)</div>
+        <input class="form-input" id="duration" placeholder="Optional" type="number" step="1">
+      </div>
+    </div>
+
+    <div class="return-toggle-row" id="returnToggleRow">
+      <div class="return-toggle-label">
+        🔄 Include full return cost
+        <span class="return-toggle-sub">Worst case — assumes no return trip offered</span>
+      </div>
+      <div class="toggle-switch on" id="returnToggle"></div>
+    </div>
+
+    <button class="check-btn" id="checkBtn">⚡ CHECK THIS TRIP</button>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+  <div class="loading" id="loadingDiv"><div class="spinner"></div>Calculating…</div>
+
+  <div class="result-card" id="resultCard">
+    <div class="verdict">
+      <div class="verdict-icon" id="verdictIcon"></div>
+      <div>
+        <div class="verdict-title" id="verdictTitle"></div>
+        <div class="verdict-subtitle" id="verdictSubtitle"></div>
+      </div>
+    </div>
+    <div id="returnRiskPill"></div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="breakdown" id="breakdownDiv"></div>
+  </div>
+
+  <div class="footer-note">
+    ⚙️ Set your vehicle costs for accuracy. Return = full deadhead (worst case).<br>
+    Zone risk is a guide — your local knowledge always wins.
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ── Settings ──────────────────────────────────────────────────────────────
+const getSettings = () => ({
+  fuelPrice:     parseFloat($('fuelPrice').value)     || 10,
+  insuranceCost: parseFloat($('insuranceCost').value)  || 1.00,
+  wearTear:      parseFloat($('wearTear').value) / 100 || 0.12,
+  minProfit:     parseFloat($('minProfit').value)      || 3.00,
+});
+$('settingsToggle').addEventListener('click', () => $('settingsPanel').classList.toggle('open'));
+
+// ── Return toggle ─────────────────────────────────────────────────────────
+let includeReturn = true;
+$('returnToggleRow').addEventListener('click', () => {
+  includeReturn = !includeReturn;
+  $('returnToggle').classList.toggle('on', includeReturn);
+});
+
+// ── Zone risk classification ──────────────────────────────────────────────
+function getZoneRisk(postcode) {
+  if (!postcode) return null;
+  const clean = postcode.replace(/\s+/g,'').toUpperCase();
+  const area  = clean.match(/^[A-Z]{1,2}/)?.[0] || '';
+  const dist  = clean.match(/^[A-Z]{1,2}\d+/)?.[0] || '';
+
+  // ── LOW RISK — major city centres, high delivery density ──────────────────
+  const lowAreas = ['E','EC','WC','W','SW','SE','N','NW',
+    'B','LS','M','S','L','G','CF','EH'];
+  const lowDists = [
+    // London
+    'SW1','SW2','SW3','SW4','SW5','SW6','SW7','SW8','SW9','SW10',
+    'SE1','SE5','SE8','SE11','SE15','E1','E2','E3','E8','N1','N4','N7',
+    // Other major cities
+    'B1','B2','B3','LS1','LS2','M1','M2','M3','M4','L1','L2','G1','G2',
+    // Yeovil town centre (driver-verified ✓)
+    'BA20','BA21',
+  ];
+
+  // ── MEDIUM RISK — within ~5-6 miles of Yeovil, or outer suburbs elsewhere ─
+  const mediumDists = [
+    // Yeovil surroundings (driver-verified ✓)
+    'BA22',   // Yeovil outskirts / villages e.g. Stoford, West Coker
+    'TA12',   // Martock — ~6 miles from Yeovil
+    'DT9',    // Sherborne — ~6 miles from Yeovil
+  ];
+
+  // ── HIGH RISK — rural / remote, expect full empty return ──────────────────
+  const highAreas = [
+    'TR','PL','TQ','SP','HR','SY','TF','LL',
+    'SA','LD','PE','NR','DG','TD','KW','IV','AB','PH','ZE','HS',
+    'GY','JE','IM','BT','CA','DL','LA',
+  ];
+
+  // Areas where MOST districts are high risk, but some overridden above
+  const highAreaWithExceptions = ['TA','DT','BA','EX','IP'];
+
+  // ── Lookup order: low districts → low areas → medium districts → high ─────
+  if (lowDists.some(d => dist.startsWith(d))) {
+    return { level:'low', label:'LOW RISK — Yeovil zone', tip:'Good chance Uber offers another trip nearby.' };
+  }
+  if (lowAreas.includes(area)) {
+    return { level:'low', label:'LOW RISK — city zone', tip:'Good chance of a return trip.' };
+  }
+  if (mediumDists.some(d => dist.startsWith(d))) {
+    return { level:'medium', label:'MEDIUM RISK — ~5-6mi from Yeovil', tip:'Return trip possible but not guaranteed. Include return cost to be safe.' };
+  }
+  if (highAreas.includes(area) || highAreaWithExceptions.includes(area)) {
+    return { level:'high', label:'HIGH RISK — rural Somerset/SW', tip:'Expect full empty return. Payout must cover both legs.' };
+  }
+  return { level:'medium', label:'MEDIUM RISK — outer area', tip:'Return trip possible but not guaranteed.' };
+}
+
+// ── Speech Recognition ────────────────────────────────────────────────────
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, listening = false;
+
+// Detect iOS Chrome specifically (Speech API exists but is blocked on iOS Chrome)
+const isIOSChrome = /CriOS/i.test(navigator.userAgent);
+
+if (!SR || isIOSChrome) {
+  $('noSpeechWarning').style.display = 'block';
+  $('noSpeechWarning').innerHTML = isIOSChrome
+    ? '⚠️ <strong>Chrome on iPhone doesn't support voice.</strong> Open this page in <strong>Safari</strong> instead — mic will work perfectly there.'
+    : '⚠️ Voice input not supported in this browser. Use Chrome on desktop or Safari on iPhone.';
+  $('micBtn').disabled = true; $('micBtn').style.opacity = '0.3';
+  $('micBtn').title = 'Voice not supported — use Safari on iPhone';
+} else {
+  recog = new SR();
+  recog.lang = 'en-GB'; recog.interimResults = true;
+  recog.maxAlternatives = 1; recog.continuous = false;
+
+  recog.onstart = () => {
+    listening = true;
+    $('micBtn').classList.add('listening'); $('micBtn').textContent = '⏹';
+    $('micStatus').textContent = 'Listening…'; $('micStatus').classList.add('active');
+    $('transcriptBox').classList.add('visible');
+    $('transcriptBox').textContent = '…'; $('transcriptBox').style.color = 'var(--muted)';
+  };
+  recog.onresult = e => {
+    const t = Array.from(e.results).map(r => r[0].transcript).join('');
+    $('transcriptBox').textContent = '"' + t + '"';
+    $('transcriptBox').style.color = 'var(--accent)';
+    if (e.results[0].isFinal) parseVoice(t);
+  };
+  recog.onerror = e => {
+    stopMic();
+    if (e.error === 'not-allowed') showError('Microphone access denied.');
+    else if (e.error === 'no-speech') $('micStatus').textContent = 'No speech heard. Try again.';
+  };
+  recog.onend = stopMic;
+}
+
+function stopMic() {
+  listening = false;
+  $('micBtn').classList.remove('listening'); $('micBtn').textContent = '🎙';
+  $('micStatus').textContent = 'Tap to speak'; $('micStatus').classList.remove('active');
+}
+$('micBtn').addEventListener('click', async () => {
+  if (!recog) return;
+  if (listening) { recog.stop(); return; }
+  hideError(); $('resultCard').classList.remove('visible');
+
+  // Explicitly request mic permission first so Chrome always prompts
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop()); // release stream immediately
+    $('micStatus').textContent = 'Mic ready…';
+    $('micStatus').classList.add('active');
+    setTimeout(() => recog.start(), 100);
+  } catch(err) {
+    if (err.name === 'NotAllowedError') {
+      $('noSpeechWarning').style.display = 'block';
+      $('noSpeechWarning').innerHTML = '🎙 <strong>Microphone access blocked.</strong> Click the 🔒 icon in your browser address bar → set Microphone to <strong>Allow</strong> → refresh the page.';
+    } else if (err.name === 'NotFoundError') {
+      $('noSpeechWarning').style.display = 'block';
+      $('noSpeechWarning').innerHTML = '🎙 <strong>No microphone found.</strong> Make sure your mic is connected and not in use by another app.';
+    } else {
+      showError('Mic error: ' + err.message + '. Try refreshing the page.');
+    }
+  }
+});
+
+// ── Parse voice input ─────────────────────────────────────────────────────
+function parseVoice(text) {
+  const lower = text.toLowerCase();
+  let payout = null;
+
+  const patterns = [
+    /payout[\s\w]*?(\d+[\s,.]?\d*)/i,
+    /£(\d+(?:\.\d+)?)/,
+    /(\d+(?:\.\d+)?)\s+(?:pound|quid|gbp)/i,
+    /pay(?:out)?\s+(\d+(?:\.\d+)?)/i,
+    /(\d+)[\s]*(?:pound|quid)s?/i,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m) { payout = parseFloat(m[1].replace(',','.')); break; }
+  }
+  if (!payout) {
+    const nums = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+      eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+    const m = lower.match(/(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen)\s+(ten|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)/);
+    if (m) payout = nums[m[1]] + nums[m[2]] / 100;
+  }
+
+  const pcM = text.match(/([A-Z]{1,2}\d{1,2}[A-Z]?\s*\d[A-Z]{2})/i);
+  const postcode = pcM ? pcM[1].trim().toUpperCase() : null;
+
+  let pickup = null;
+  const pm = lower.match(/^(?:pickup|pick up|from)[\s,]+([^,]+?)(?:\s*,\s*(?:drop|to|deliver))/i)
+          || lower.match(/^([^,]+?)(?:\s*,\s*(?:drop|to|deliver))/i)
+          || text.match(/(?:pickup|pick up)\s+(.+?)(?:\s*,\s*drop|\s+drop|\s+to\s+)/i);
+  if (pm) pickup = pm[1].trim().replace(/^(pickup|pick up|from)\s+/i,'').trim();
+
+  const distM = text.match(/(\d+(?:\.\d+)?)\s*(?:mile|miles|mi)/i);
+
+  if (pickup)   $('pickup').value      = pickup;
+  if (postcode) $('dropPostcode').value = postcode;
+  if (payout)   $('payout').value      = payout.toFixed(2);
+  if (distM)    $('distance').value    = distM[1];
+
+  if ((pickup || postcode) && payout) {
+    setTimeout(checkTrip, 400);
+  } else {
+    const missing = [];
+    if (!pickup && !postcode) missing.push('location');
+    if (!payout) missing.push('payout');
+    $('micStatus').textContent = `Please add: ${missing.join(', ')}`;
+  }
+}
+
+// ── Postcode → coords ────────────────────────────────────────────────────
+async function postcodeCoords(pc) {
+  try {
+    const res  = await fetch(`https://api.postcodes.io/postcodes/${pc.replace(/\s+/g,'').toUpperCase()}`);
+    const data = await res.json();
+    if (data.status === 200) return { lat: data.result.latitude, lng: data.result.longitude };
+  } catch(e) {}
+  return null;
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 3958.8, toR = Math.PI/180;
+  const dLat = (lat2-lat1)*toR, dLng = (lng2-lng1)*toR;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*toR)*Math.cos(lat2*toR)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ── Cost helper ──────────────────────────────────────────────────────────
+function tripCosts(miles, mins, s) {
+  // fuelPrice is pence per mile, divide by 100 to get £
+  const fuel    = (s.fuelPrice / 100) * miles;
+  const ins     = s.insuranceCost * (mins / 60);
+  const wear    = s.wearTear * miles;
+  return { fuel, ins, wear, total: fuel + ins + wear };
+}
+
+// ── Main check ───────────────────────────────────────────────────────────
+$('checkBtn').addEventListener('click', checkTrip);
+document.querySelectorAll('.form-input').forEach(el =>
+  el.addEventListener('keypress', e => { if (e.key==='Enter') checkTrip(); })
+);
+
+async function checkTrip() {
+  const pickup       = $('pickup').value.trim();
+  const dropPostcode = $('dropPostcode').value.trim();
+  const payout       = parseFloat($('payout').value);
+  const manualDist   = parseFloat($('distance').value) || null;
+  const manualDur    = parseFloat($('duration').value) || null;
+
+  if (!payout || payout <= 0) { showError('Please enter the payout amount (£).'); return; }
+  if (!pickup && !dropPostcode) { showError('Please enter a pickup or drop location.'); return; }
+
+  hideError();
+  $('resultCard').classList.remove('visible');
+  $('loadingDiv').classList.add('visible');
+  $('checkBtn').disabled = true;
+
+  try {
+    const s = getSettings();
+    let distMiles = manualDist, durationMin = manualDur, pcResolved = false;
+
+    // Try postcode-based distance
+    if (!distMiles && dropPostcode) {
+      const dropC = await postcodeCoords(dropPostcode);
+      if (dropC) {
+        const pickupPC = pickup.match(/([A-Z]{1,2}\d{1,2}[A-Z]?\s*\d[A-Z]{2})/i);
+        if (pickupPC) {
+          const pickupC = await postcodeCoords(pickupPC[1]);
+          if (pickupC) {
+            distMiles = haversine(pickupC.lat, pickupC.lng, dropC.lat, dropC.lng) * 1.35;
+            durationMin = durationMin || Math.round(distMiles / 15 * 60);
+            pcResolved = true;
+          }
+        }
+      }
+    }
+    if (!distMiles)   distMiles   = 2.5;
+    if (!durationMin) durationMin = Math.round(distMiles / 15 * 60);
+
+    // Costs
+    const out = tripCosts(distMiles, durationMin, s);
+    const retDur = Math.round(distMiles / 20 * 60); // slightly faster empty return
+    const ret = includeReturn ? tripCosts(distMiles, retDur, s) : { fuel:0, ins:0, wear:0, total:0 };
+
+    const totalCost      = out.total + ret.total;
+    const netProfit      = payout - totalCost;
+    const totalMiles     = distMiles * (includeReturn ? 2 : 1);
+    const payPerMile     = payout / distMiles;
+    const profitPerMile  = netProfit / totalMiles;
+
+    // Zone risk
+    const zr = getZoneRisk(dropPostcode);
+
+    // Verdict — based purely on net profit vs minimum threshold
+    let verdict, icon, subtitle, cardClass;
+    const minP = s.minProfit * (includeReturn ? 1.15 : 1);
+
+    if (netProfit >= minP) {
+      verdict='TAKE IT'; icon='✅';
+      subtitle=`£${profitPerMile.toFixed(2)} profit/mi across ${totalMiles.toFixed(1)} total miles`;
+      cardClass='worth-it';
+    } else if (netProfit > 0) {
+      verdict='MARGINAL'; icon='⚠️';
+      subtitle=`Only £${netProfit.toFixed(2)} left after costs — take only if nothing better`;
+      cardClass='marginal';
+    } else {
+      verdict='SKIP IT'; icon='❌';
+      subtitle=`Costs eat the payout${includeReturn ? ' incl. return' : ''} — you lose money`;
+      cardClass='skip-it';
+    }
+
+    // Downgrade marginal → skip if high zone risk
+    if (verdict==='MARGINAL' && zr?.level==='high') {
+      verdict='SKIP IT'; icon='❌';
+      subtitle='High deadhead risk tips this into a loss — skip it';
+      cardClass='skip-it';
+    }
+
+    $('loadingDiv').classList.remove('visible');
+    renderResult({ verdict, icon, subtitle, cardClass, zr,
+      payout, distMiles, durationMin, retDur, includeReturn,
+      out, ret, totalCost, netProfit, payPerMile, profitPerMile,
+      totalMiles, pcResolved, hasManualDist: !!manualDist });
+
+  } catch(err) {
+    $('loadingDiv').classList.remove('visible');
+    showError('Something went wrong. Please try again.');
+    console.error(err);
+  }
+  $('checkBtn').disabled = false;
+}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function renderResult(d) {
+  const card = $('resultCard');
+  card.className = `result-card visible ${d.cardClass}`;
+  $('verdictIcon').textContent = d.icon;
+  $('verdictTitle').textContent = d.verdict;
+  $('verdictSubtitle').textContent = d.subtitle;
+
+  // Zone risk pill
+  const rp = $('returnRiskPill');
+  rp.innerHTML = d.zr
+    ? `<div class="return-risk-pill ${d.zr.level}">🔄 ${d.zr.label} — ${d.zr.tip}</div>`
+    : '';
+
+  // Stats
+  const pc  = d.netProfit > 0 ? 'positive' : 'negative';
+  const pmc = d.profitPerMile >= 0.5 ? 'positive' : d.profitPerMile >= 0.1 ? 'warning' : 'negative';
+  const mc  = d.payPerMile >= 1.5 ? 'positive' : d.payPerMile >= 0.8 ? 'warning' : 'negative';
+  $('statsGrid').innerHTML = `
+    <div class="stat-item">
+      <div class="stat-label">Net Profit</div>
+      <div class="stat-value ${pc}">£${d.netProfit.toFixed(2)}</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Profit / Total Mile</div>
+      <div class="stat-value ${pmc}">£${d.profitPerMile.toFixed(2)}/mi</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Total Miles</div>
+      <div class="stat-value">${d.totalMiles.toFixed(1)} mi${!d.pcResolved && !d.hasManualDist?' *':''}</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Payout / Trip Mile</div>
+      <div class="stat-value ${mc}">£${d.payPerMile.toFixed(2)}/mi</div>
+    </div>
+  `;
+
+  // Breakdown
+  const returnNote = d.includeReturn
+    ? `🔄 Return = ${d.distMiles.toFixed(1)} mi deadhead (~${d.retDur}min). No payout on return.`
+    : `ℹ️ Return cost not included. Toggle on for worst-case.`;
+
+  $('breakdownDiv').innerHTML = `
+    <div class="breakdown-title">FULL COST BREAKDOWN</div>
+
+    <div class="breakdown-section-label">📦 Outbound — ${d.distMiles.toFixed(1)} mi, ~${d.durationMin}min</div>
+    <div class="breakdown-row"><span class="label">⛽ Fuel</span><span class="amount cost">−£${d.out.fuel.toFixed(2)}</span></div>
+    <div class="breakdown-row"><span class="label">🛡 Insurance</span><span class="amount cost">−£${d.out.ins.toFixed(2)}</span></div>
+    <div class="breakdown-row"><span class="label">🔧 Wear & Tear</span><span class="amount cost">−£${d.out.wear.toFixed(2)}</span></div>
+
+    ${d.includeReturn ? `
+    <div class="breakdown-section-label">🔄 Return (empty) — ${d.distMiles.toFixed(1)} mi, ~${d.retDur}min</div>
+    <div class="breakdown-row"><span class="label">⛽ Fuel</span><span class="amount ret">−£${d.ret.fuel.toFixed(2)}</span></div>
+    <div class="breakdown-row"><span class="label">🛡 Insurance</span><span class="amount ret">−£${d.ret.ins.toFixed(2)}</span></div>
+    <div class="breakdown-row"><span class="label">🔧 Wear & Tear</span><span class="amount ret">−£${d.ret.wear.toFixed(2)}</span></div>
+    ` : ''}
+
+    <div class="breakdown-section-label">💷 Revenue</div>
+    <div class="breakdown-row"><span class="label">Uber payout</span><span class="amount earn">+£${d.payout.toFixed(2)}</span></div>
+
+    <div class="breakdown-divider"></div>
+    <div class="breakdown-total">
+      <span>You Keep</span>
+      <span class="amount" style="color:${d.netProfit>=0?'var(--accent)':'var(--accent2)'}">£${d.netProfit.toFixed(2)}</span>
+    </div>
+    <div class="breakdown-note">
+      ${returnNote}${!d.pcResolved && !d.hasManualDist ? '<br>* Distance estimated at 2.5mi. Enter actual distance for accuracy.' : ''}
+    </div>
+  `;
+
+  card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function showError(msg) { $('errorMsg').textContent='⚠️ '+msg; $('errorMsg').classList.add('visible'); }
+function hideError()     { $('errorMsg').classList.remove('visible'); }
+</script>
+</body>
+</html>
